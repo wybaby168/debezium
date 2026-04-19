@@ -19,23 +19,24 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.kafka.connect.errors.ConnectException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.kingbase8.core.BaseConnection;
 import com.kingbase8.jdbc.KbConnection;
 import com.kingbase8.jdbc.TimestampUtils;
 import com.kingbase8.replication.LogSequenceNumber;
 import com.kingbase8.util.KBmoney;
 import com.kingbase8.util.KSQLState;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import io.debezium.DebeziumException;
 import io.debezium.annotation.VisibleForTesting;
 import io.debezium.config.Configuration;
+import io.debezium.connector.postgresql.KingBaseValueConverter;
 import io.debezium.connector.postgresql.PgOid;
 import io.debezium.connector.postgresql.PostgresConnectorConfig;
 import io.debezium.connector.postgresql.PostgresSchema;
 import io.debezium.connector.postgresql.PostgresType;
-import io.debezium.connector.postgresql.KingBaseValueConverter;
 import io.debezium.connector.postgresql.TypeRegistry;
 import io.debezium.connector.postgresql.spi.SlotState;
 import io.debezium.data.SpecialValueDecimal;
@@ -63,6 +64,8 @@ public class PostgresConnection extends JdbcConnection {
     public static final String CONNECTION_VALIDATE_CONNECTION = "Debezium Validate Connection";
     public static final String CONNECTION_HEARTBEAT = "Debezium Heartbeat";
     public static final String CONNECTION_GENERAL = "Debezium General";
+    private static final String CLIENT_ENCODING = "clientEncoding";
+    private static final String DEFAULT_CLIENT_ENCODING = "UTF8";
 
     private static Logger LOGGER = LoggerFactory.getLogger(PostgresConnection.class);
 
@@ -142,6 +145,9 @@ public class PostgresConnection extends JdbcConnection {
         return JdbcConfiguration.adapt(configuration.edit()
                 .with("assumeMinServerVersion", "9.4")
                 .with("ApplicationName", connectionUsage)
+                // KingBase falls back to the JVM's file.encoding for startup client_encoding when this is absent.
+                // On hosts running with a C/POSIX locale that becomes ANSI_X3.4-1968 and the server rejects it.
+                .withDefault(CLIENT_ENCODING, DEFAULT_CLIENT_ENCODING)
                 .build());
     }
 
